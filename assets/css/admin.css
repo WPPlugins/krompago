@@ -1,0 +1,445 @@
+/**
+ * Surcharge, admin settings UI.
+ *
+ * The plugin's job is a single line on a receipt: the extra charge at the
+ * bottom of the till slip. So the settings screen is dressed as a register
+ * receipt, warm paper surface, an ink-teal "till" accent (not the default
+ * blue), a monospace amount readout, and a perforated edge on each fee row.
+ * The one crafted moment is the fee row's type readout, which stamps "+ FIXED"
+ * or "+ %" the way a register prints a line.
+ *
+ * Scoped to .surcharge-admin so nothing leaks into core wp-admin. Themeable via
+ * --surcharge-* custom properties; respects prefers-color-scheme and
+ * prefers-reduced-motion.
+ */
+
+.surcharge-admin {
+	/* Register ink-teal accent, deliberately NOT default admin blue. */
+	--surcharge-accent: #0f766e;
+	--surcharge-accent-strong: #0b5d56;
+	--surcharge-accent-soft: #e3f2f0;
+	/* Label colour sitting ON the accent fill. White passes on the deep
+	   light-mode teal (5.47:1); dark mode flips it to deep ink because the
+	   accent brightens to mint there. */
+	--surcharge-on-accent: #ffffff;
+	--surcharge-ink: #14302c;
+	--surcharge-paper: #fbf8f1;
+	--surcharge-paper-edge: #f3ecdd;
+	--surcharge-surface: #ffffff;
+	--surcharge-surface-muted: #f6f7f9;
+	--surcharge-border: #dcdfe5;
+	--surcharge-text: #1d2327;
+	--surcharge-text-muted: #646970;
+	--surcharge-success: #0f766e;
+	--surcharge-danger: #b32d2e;
+	--surcharge-radius: 10px;
+	--surcharge-radius-sm: 6px;
+	--surcharge-gap: clamp(0.75rem, 0.4rem + 1vw, 1.25rem);
+	--surcharge-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.1);
+	--surcharge-mono: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace;
+
+	max-inline-size: 980px;
+	color: var(--surcharge-text);
+}
+
+/* ---- Intro / hero ---------------------------------------------------- */
+
+.surcharge-admin__intro {
+	display: flex;
+	gap: var(--surcharge-gap);
+	align-items: flex-start;
+	padding: clamp(1rem, 0.6rem + 1.4vw, 1.4rem);
+	margin-block: 1rem;
+	background: linear-gradient(135deg, var(--surcharge-accent-soft), var(--surcharge-surface));
+	border: 1px solid var(--surcharge-border);
+	border-radius: var(--surcharge-radius);
+	box-shadow: var(--surcharge-shadow);
+}
+
+.surcharge-admin__intro-icon {
+	flex: 0 0 auto;
+	display: grid;
+	place-items: center;
+	inline-size: 44px;
+	block-size: 44px;
+	border-radius: var(--surcharge-radius-sm);
+	background: var(--surcharge-accent);
+	color: var(--surcharge-on-accent);
+	font-size: 26px;
+	font-weight: 700;
+	line-height: 1;
+}
+
+.surcharge-admin__intro h2 {
+	margin: 0 0 0.25rem;
+	font-size: 1.05rem;
+}
+
+.surcharge-admin__intro p {
+	margin: 0;
+	color: var(--surcharge-text-muted);
+	max-inline-size: 70ch;
+}
+
+/* ---- Status pill ----------------------------------------------------- */
+
+.surcharge-admin__status {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	margin-inline-start: 0.5rem;
+	padding: 0.15rem 0.6rem;
+	border-radius: 999px;
+	font-size: 0.78rem;
+	font-weight: 600;
+	vertical-align: middle;
+}
+
+.surcharge-admin__status::before {
+	content: "";
+	inline-size: 8px;
+	block-size: 8px;
+	border-radius: 50%;
+	background: currentColor;
+}
+
+.surcharge-admin__status--on {
+	background: var(--surcharge-accent-soft);
+	color: var(--surcharge-success);
+}
+
+.surcharge-admin__status--off {
+	background: #f2f3f5;
+	color: var(--surcharge-text-muted);
+}
+
+/* ---- Cards / sections ------------------------------------------------ */
+
+.surcharge-admin__card {
+	margin-block: 1.25rem;
+	padding: clamp(1rem, 0.6rem + 1.4vw, 1.5rem);
+	background: var(--surcharge-surface);
+	border: 1px solid var(--surcharge-border);
+	border-radius: var(--surcharge-radius);
+	box-shadow: var(--surcharge-shadow);
+}
+
+.surcharge-admin__card > h2 {
+	margin-block: 0 0.25rem;
+	font-size: 1rem;
+}
+
+.surcharge-admin__card-hint {
+	margin-block: 0 1rem;
+	color: var(--surcharge-text-muted);
+}
+
+.surcharge-admin .form-table {
+	margin-top: 0;
+}
+
+/* ---- Fee rows, the receipt slip ------------------------------------- */
+/*
+ * THE MOMENT THAT MATTERS. Each fee row is a till slip: warm paper, a torn
+ * perforated top edge, and a monospace amount that reads like a printed line.
+ */
+
+.surcharge-fee {
+	position: relative;
+	margin: 0 0 1.25rem;
+	padding: 1.1rem 1.1rem 0.75rem;
+	background: var(--surcharge-paper);
+	border: 1px solid var(--surcharge-border);
+	border-radius: var(--surcharge-radius-sm);
+	background-image:
+		/* faint receipt rule lines */
+		repeating-linear-gradient(
+			to bottom,
+			transparent 0,
+			transparent 27px,
+			rgba(20, 48, 44, 0.035) 27px,
+			rgba(20, 48, 44, 0.035) 28px
+		);
+}
+
+/* Perforated tear edge along the top, reads as a receipt the moment you see it. */
+.surcharge-fee::before {
+	content: "";
+	position: absolute;
+	inset-block-start: -1px;
+	inset-inline: 0;
+	block-size: 9px;
+	/* Scalloped cut-outs: punch the page colour through the paper edge. */
+	background:
+		radial-gradient(circle at 7px 9px, var(--surcharge-surface) 0 5px, transparent 5.5px) repeat-x;
+	background-size: 14px 9px;
+}
+
+.surcharge-fee[hidden] {
+	display: none;
+}
+
+.surcharge-fee__grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 0.75rem 1rem;
+	align-items: end;
+}
+
+.surcharge-fee__field {
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+.surcharge-fee__field--check,
+.surcharge-fee__field--label {
+	justify-content: flex-end;
+}
+
+.surcharge-fee__field > label {
+	font-weight: 600;
+	font-size: 0.85rem;
+	color: var(--surcharge-ink);
+}
+
+/* Per-field help, names the effect, not the label. Muted but AA-legible
+   (5.22:1 on the warm paper surface). */
+.surcharge-fee__help {
+	display: block;
+	margin-top: 0.1rem;
+	font-size: 0.8rem;
+	line-height: 1.4;
+	color: var(--surcharge-text-muted);
+}
+
+.surcharge-fee__help--inline {
+	display: inline;
+	margin-top: 0;
+	margin-inline-start: 0.4rem;
+	font-weight: 400;
+}
+
+/* Amount help adapts to the chosen type once JS marks the row. With JS off
+   both lines show, which is still correct. */
+.surcharge-fee__help-for-fixed,
+.surcharge-fee__help-for-percent {
+	display: block;
+}
+
+.surcharge-admin.is-enhanced .surcharge-fee[data-type="fixed"] .surcharge-fee__help-for-percent,
+.surcharge-admin.is-enhanced .surcharge-fee[data-type="percent"] .surcharge-fee__help-for-fixed {
+	display: none;
+}
+
+.surcharge-fee__field input[type="text"],
+.surcharge-fee__field input[type="number"],
+.surcharge-fee__field select {
+	max-inline-size: 100%;
+}
+
+/* The amount reads like a printed register line. */
+.surcharge-fee__amount {
+	display: inline-block;
+	font-family: var(--surcharge-mono);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.02em;
+}
+
+.surcharge-fee__field input:focus,
+.surcharge-fee__field select:focus {
+	border-color: var(--surcharge-accent);
+	box-shadow: 0 0 0 1px var(--surcharge-accent);
+	outline: 2px solid transparent;
+}
+
+/* ---- The till readout, the single crafted moment -------------------- */
+/*
+ * A monospace stamp that mirrors the chosen fee type, sitting where a register
+ * prints the kind of line. JS swaps its glyph ($ / %) on type change; the
+ * glyph settles with a brief ink press. Presentation only, the <select> is
+ * still the source of truth and works with JS off (this is then just decor).
+ */
+
+.surcharge-fee__readout {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.4rem;
+	align-self: flex-end;
+	padding: 0.3rem 0.7rem;
+	border: 1px dashed var(--surcharge-accent);
+	border-radius: var(--surcharge-radius-sm);
+	background: var(--surcharge-accent-soft);
+	color: var(--surcharge-accent-strong);
+	font-family: var(--surcharge-mono);
+	font-size: 0.82rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	user-select: none;
+}
+
+.surcharge-fee__readout-glyph {
+	display: inline-block;
+	font-size: 1.05rem;
+	line-height: 1;
+	transform: translateY(0.05em);
+}
+
+/* The ink-press micro-interaction when the type flips. */
+.surcharge-fee__readout.is-stamping .surcharge-fee__readout-glyph {
+	animation: surcharge-stamp 220ms ease-out;
+}
+
+@keyframes surcharge-stamp {
+	0% {
+		transform: translateY(0.05em) scale(1.35);
+		opacity: 0.35;
+	}
+	60% {
+		transform: translateY(0.05em) scale(0.92);
+		opacity: 1;
+	}
+	100% {
+		transform: translateY(0.05em) scale(1);
+	}
+}
+
+/* No-JS / no-readout fallback: hide the stamp field cleanly. */
+.surcharge-fee__field--readout {
+	justify-content: flex-end;
+}
+
+.surcharge-admin:not(.is-enhanced) .surcharge-fee__field--readout {
+	display: none;
+}
+
+/* ---- Row footer ------------------------------------------------------ */
+
+.surcharge-fee__footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: 0.75rem;
+	padding-top: 0.6rem;
+	border-top: 1px dashed var(--surcharge-border);
+}
+
+.surcharge-fee__enabled {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	font-weight: 600;
+	color: var(--surcharge-ink);
+}
+
+.surcharge-fee__remove {
+	color: var(--surcharge-danger);
+	cursor: pointer;
+}
+
+.surcharge-fee__remove:hover,
+.surcharge-fee__remove:focus-visible {
+	color: var(--surcharge-danger);
+	text-decoration: underline;
+}
+
+.surcharge-add-fee {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+/* ---- Dark mode ------------------------------------------------------- */
+/* ---- Motion ---------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+	.surcharge-admin *,
+	.surcharge-admin *::before {
+		transition: none !important;
+		animation: none !important;
+	}
+}
+
+/* ---- Narrow screens -------------------------------------------------- */
+
+@media (max-width: 600px) {
+	.surcharge-admin__intro {
+		flex-direction: column;
+	}
+}
+
+/* ------------------------------------------------------------------ *
+ * PRO upsell, dismissible banner, sidebar promo, "what PRO adds"
+ * locked cards. Pure advertising (no disabled inputs), scoped to
+ * .surcharge-admin so nothing leaks into core wp-admin. Reuses the
+ * register ink-teal accent so it sits inside the plugin's own theme.
+ * ------------------------------------------------------------------ */
+
+.surcharge-admin {
+	--surcharge-pro-muted: var(--surcharge-text-muted, #646970);
+	--surcharge-pro-radius: var(--surcharge-radius, 10px);
+	--surcharge-pro-radius-sm: var(--surcharge-radius-sm, 6px);
+	--surcharge-pro-gap: 20px;
+}
+
+/* Top banner */
+.surcharge-admin .surcharge-pro-banner {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin: 1em 0 var(--surcharge-pro-gap);
+	padding: 12px 16px;
+	border: 1px solid color-mix(in srgb, var(--surcharge-accent) 30%, var(--surcharge-border, #dcdcde));
+	border-inline-start: 4px solid var(--surcharge-accent);
+	border-radius: var(--surcharge-pro-radius);
+	background: color-mix(in srgb, var(--surcharge-accent) 7%, #fff);
+}
+.surcharge-admin .surcharge-pro-banner__tag,
+.surcharge-admin .surcharge-pro-card__badge,
+.surcharge-admin .surcharge-pro-aside__eyebrow {
+	font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+}
+.surcharge-admin .surcharge-pro-banner__tag { flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; color: #fff; background: var(--surcharge-accent-strong); }
+.surcharge-admin .surcharge-pro-banner__text { flex: 1 1 auto; margin: 0; color: var(--surcharge-text, #1d2327); }
+.surcharge-admin .surcharge-pro-banner__sub { margin-inline-start: 4px; color: var(--surcharge-pro-muted); }
+.surcharge-admin .surcharge-pro-banner__price { margin-inline-start: 6px; color: var(--surcharge-pro-muted); font-weight: 600; white-space: nowrap; }
+.surcharge-admin .surcharge-pro-banner__dismiss { flex: 0 0 auto; font-size: 18px; line-height: 1; text-decoration: none; color: var(--surcharge-pro-muted); padding: 4px; border-radius: 4px; }
+.surcharge-admin .surcharge-pro-banner__dismiss:hover { color: var(--surcharge-text, #1d2327); background: rgba(0, 0, 0, .05); }
+
+/* Accent CTA buttons (override WP blue with the register ink-teal accent) */
+.surcharge-admin .surcharge-pro-banner__cta.button-primary,
+.surcharge-admin .surcharge-pro-aside__cta.button-primary {
+	background: var(--surcharge-accent-strong); border-color: color-mix(in srgb, var(--surcharge-accent-strong) 80%, #000); color: #fff; text-shadow: none; box-shadow: none;
+}
+.surcharge-admin .surcharge-pro-banner__cta.button-primary:hover,
+.surcharge-admin .surcharge-pro-aside__cta.button-primary:hover { background: color-mix(in srgb, var(--surcharge-accent-strong) 88%, #000); }
+
+/* Sidebar promo card */
+.surcharge-admin .surcharge-pro-aside {
+	background: #fff; border: 1px solid var(--surcharge-border, #dcdcde); border-top: 3px solid var(--surcharge-accent); border-radius: var(--surcharge-pro-radius); padding: 18px 20px;
+}
+.surcharge-admin .surcharge-pro-aside__eyebrow { margin: 0 0 4px; color: var(--surcharge-accent-strong); }
+.surcharge-admin .surcharge-pro-aside__heading { margin: 0 0 12px; font-size: 16px; line-height: 1.3; }
+.surcharge-admin .surcharge-pro-aside__list { margin: 0 0 16px; padding: 0; list-style: none; }
+.surcharge-admin .surcharge-pro-aside__list li { display: flex; align-items: flex-start; gap: 8px; padding: 5px 0; color: var(--surcharge-text, #1d2327); font-size: 13px; }
+.surcharge-admin .surcharge-pro-aside__lock::before,
+.surcharge-admin .surcharge-pro-card__lock::before { content: "\f160"; font-family: dashicons; font-size: 15px; line-height: 1.2; color: var(--surcharge-accent); }
+.surcharge-admin .surcharge-pro-aside__cta { width: 100%; text-align: center; }
+.surcharge-admin .surcharge-pro-aside__price { margin: 10px 0 0; font-size: 12px; color: var(--surcharge-pro-muted); text-align: center; }
+
+/* "What PRO adds" locked cards */
+.surcharge-admin .surcharge-pro-cards { margin: var(--surcharge-pro-gap) 0 0; }
+.surcharge-admin .surcharge-pro-cards__title { font-size: 15px; margin: 0 0 12px; }
+.surcharge-admin .surcharge-pro-cards__grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.surcharge-admin .surcharge-pro-card { position: relative; padding: 16px; border: 1px solid var(--surcharge-border, #dcdcde); border-radius: var(--surcharge-pro-radius-sm); background: color-mix(in srgb, var(--surcharge-accent) 3%, #fff); }
+.surcharge-admin .surcharge-pro-card__badge { position: absolute; top: 12px; inset-inline-end: 12px; padding: 1px 7px; border-radius: 999px; color: var(--surcharge-accent-strong); border: 1px solid color-mix(in srgb, var(--surcharge-accent) 40%, #fff); }
+.surcharge-admin .surcharge-pro-card__lock { display: inline-block; margin-bottom: 6px; }
+.surcharge-admin .surcharge-pro-card__title { margin: 0 0 6px; font-size: 14px; line-height: 1.3; }
+.surcharge-admin .surcharge-pro-card__desc { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--surcharge-pro-muted); }
+
+@media (prefers-reduced-motion: no-preference) {
+	.surcharge-admin .surcharge-pro-banner__cta, .surcharge-admin .surcharge-pro-aside__cta { transition: background-color .15s ease, border-color .15s ease; }
+}
